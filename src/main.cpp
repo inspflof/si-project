@@ -16,7 +16,7 @@ const char* password = "JambonBeurre";
 const char* apiUrl = "https://api.si-project.devflo.freeddns.org/api/command/todo";
 
 unsigned long lastCheckTime = 0;
-const unsigned long checkInterval = 5000;
+const unsigned long checkInterval = 2000;
 
 // ================== CONSTANTES ==================
 const int STEPS = 4096;
@@ -65,17 +65,24 @@ AccelStepper stepperY2(stepY2, stepY2Back);
 
 // ================== Capteurs fin de course =============
 
-#define ENDSTOP_X A2
-#define ENDSTOP_Y A3
-#define ENDSTOP_Z A4
+#define ENDSTOP_X 16
+#define ENDSTOP_Y 15
+#define ENDSTOP_Z 14
 
 // ================== MOTEUR Z ==================
-#define IN1Z 10
-#define IN2Z 11
-#define IN3Z 12
-#define IN4Z 13
 
-AccelStepper stepperZ(AccelStepper::FULL4WIRE, IN1Z, IN3Z, IN2Z, IN4Z);
+
+Adafruit_StepperMotor *motorZ = AFMS2.getStepper(200, 2);
+
+void stepZ() {
+  motorZ->onestep(FORWARD, DOUBLE);
+}
+
+void stepZBack() {
+  motorZ->onestep(BACKWARD, DOUBLE);
+}
+
+AccelStepper stepperZ(stepZ, stepZBack);
 
 // ================== SERVO ======================
 
@@ -86,8 +93,9 @@ Servo servoZ1;
 Servo servoZ2;
 
 // ================== POSITION ACTUELLE ==================
-int posX = 0;
-int posY = 0;
+long posX = 0;
+long posY = 0;
+long posZ = 0;
 
 // ================== DEPLACEMENTS ==================
 void moveX(int targetX) {
@@ -244,56 +252,68 @@ void moveTo(int x, int y) {
   moveX(x);
 }
 
-void homeZ() {
-  Serial.println("Homing Z...");
+void moveZ(long steps) {
 
-  unsigned long start = millis();
-
-  // Paramètres doux pour le homing
-  stepperZ.setMaxSpeed(300);
+  stepperZ.setMaxSpeed(400);
   stepperZ.setAcceleration(200);
 
-  // Mouvement vers le endstop
-  stepperZ.moveTo(-100000);
-
-  while (digitalRead(ENDSTOP_Z) == HIGH) {
-    if(digitalRead(ENDSTOP_Z) == HIGH) {
-      stepperZ.run();
-    }
-
-    // sécurité timeout
-    if (millis() - start > 10000) {
-      Serial.println("ERREUR: fin de course Z non detecte");
-      return;
-    }
-  }
-
-  Serial.println("Fin de course Z atteint");
-
-  // Stop et reset position
-  stepperZ.setCurrentPosition(0);
-
-  delay(100);
-
-  // Petit recul pour libérer le switch
-  stepperZ.move((PAS_Z/2)+ 500);
-
-  while (stepperZ.distanceToGo() != 0) {
-    stepperZ.run();
-  }
-
-  // Reset position logique
-  stepperZ.setCurrentPosition(0);
-
-  Serial.println("Z calibre");
-}
-
-void moveZ(long steps) {
   stepperZ.move(steps);
 
   while (stepperZ.distanceToGo() != 0) {
     stepperZ.run();
   }
+
+  motorZ->release();
+
+  posZ += steps;
+}
+
+void homeZ() {
+
+  Serial.println("Homing Z...");
+
+  unsigned long start = millis();
+
+  // paramètres doux
+  stepperZ.setMaxSpeed(250);
+  stepperZ.setAcceleration(150);
+
+  // mouvement vers le fin de course
+  stepperZ.moveTo(100000);
+
+  while (digitalRead(ENDSTOP_Z) == HIGH) {
+
+    if (millis() - start > 15000) {
+      Serial.println("ERREUR: fin de course Z non detecte");
+      return;
+    }
+
+    if (digitalRead(ENDSTOP_Z) == HIGH) {
+      stepperZ.run();
+    }
+  }
+
+  Serial.println("Endstop Z atteint");
+
+  // stop logique
+  stepperZ.setCurrentPosition(0);
+
+  delay(100);
+
+  // recul pour libérer le switch
+  stepperZ.move(-300);
+
+  while (stepperZ.distanceToGo() != 0) {
+    stepperZ.run();
+  }
+
+  // reset position
+  stepperZ.setCurrentPosition(0);
+  posZ = 0;
+
+  motorZ->release();
+
+  Serial.println("Homing Z terminé");
 }
 
 // ================== PRISE VOITURE ==================
@@ -533,11 +553,6 @@ void setup() {
   pinMode(ENDSTOP_Y, INPUT_PULLUP);
   pinMode(ENDSTOP_Z, INPUT_PULLUP);
 
-  pinMode(IN1Z, OUTPUT),
-  pinMode(IN2Z, OUTPUT),
-  pinMode(IN3Z, OUTPUT),
-  pinMode(IN4Z, OUTPUT),
-
   servoZ1.attach(SERVOZ1);
   servoZ2.attach(SERVOZ2);
 
@@ -546,19 +561,19 @@ void setup() {
   stepperZ.setMaxSpeed(200);      // à ajuster
   stepperZ.setAcceleration(100);  // important pour le couple
   
-  // if (!AFMS1.begin()) {
-  //   while (1) {
-  //     Serial.println("Shield 1 non detecte");
-  //     delay(1000);
-  //   }
-  // }
+  if (!AFMS1.begin()) {
+    while (1) {
+      Serial.println("Shield 1 non detecte");
+      delay(1000);
+    }
+  }
 
-  // if (!AFMS2.begin()) {
-  //   while (1) {
-  //     Serial.println("Shield 2 non detecte");
-  //     delay(1000);
-  //   }
-  // }
+  if (!AFMS2.begin()) {
+    while (1) {
+      Serial.println("Shield 2 non detecte");
+      delay(1000);
+    }
+  }
 
   stepperX.setMaxSpeed(1000);
   stepperX.setAcceleration(300);
@@ -571,11 +586,17 @@ void setup() {
 
   motorY->setSpeed(300);
   motorY2->setSpeed(300);
+
+  stepperZ.setMaxSpeed(200);
+  stepperZ.setAcceleration(100);
+
+  motorZ->setSpeed(300);
+
   
-  // Serial.println("Homing...");
-  // homeY();
-  // homeX();
-  // homeZ();
+  Serial.println("Homing...");
+  homeY();
+  homeX();
+  homeZ();
 
   Serial.println("Parking automatique prêt");
 }
