@@ -21,9 +21,9 @@ const unsigned long checkInterval = 2000;
 // ================== CONSTANTES ==================
 const int STEPS = 4096;
 
-const int PAS_PAR_CASE_X = 640;
-const int PAS_PAR_CASE_Y = 2600;
-const int PAS_Z = 4096; // avance/recul prise voiture
+const int PAS_PAR_CASE_X = 620;
+const int PAS_PAR_CASE_Y = 2650;
+const int PAS_Z = 400; // avance/recul prise voiture
 
 // ================== MOTEUR X ==================
 Adafruit_MotorShield AFMS2 = Adafruit_MotorShield(0x61);
@@ -154,7 +154,7 @@ void homeX() {
   stepperX.setMaxSpeed(150);
   stepperX.setAcceleration(100);
 
-  stepperX.move(50);
+  stepperX.move(30);
 
   while (stepperX.distanceToGo() != 0) {
     stepperX.run();
@@ -175,7 +175,7 @@ void moveY(int targetY) {
 
   long steps = delta * PAS_PAR_CASE_Y;
 
-  stepperY1.move(steps);
+  stepperY1.move(-steps);
   stepperY2.move(steps);
 
   while (stepperY1.distanceToGo() != 0) {
@@ -203,7 +203,7 @@ void homeY() {
   stepperY2.setAcceleration(200);
 
   // Mouvement continu vers le home (direction BACKWARD)
-  stepperY1.moveTo(-100000000);
+  stepperY1.moveTo(100000000);
   stepperY2.moveTo(-100000000);
 
   while (digitalRead(ENDSTOP_Y) == HIGH) {
@@ -228,8 +228,8 @@ void homeY() {
   delay(100);
 
   // Petit recul pour relâcher le switch
-  stepperY1.move(100);
-  stepperY2.move(100);
+  stepperY1.move(-75);
+  stepperY2.move(75);
 
   while (stepperY1.distanceToGo() != 0) {
     stepperY1.run();
@@ -301,7 +301,7 @@ void homeZ() {
   delay(100);
 
   // recul pour libérer le switch
-  stepperZ.move(-300);
+  stepperZ.move(-210);
 
   while (stepperZ.distanceToGo() != 0) {
     stepperZ.run();
@@ -320,40 +320,42 @@ void homeZ() {
 void takeCar() {
   Serial.println("Prise voiture");
 
-  servoZ1.write(0);
+  servoZ1.write(90);
   delay(500);
 
   moveZ(PAS_Z/2);
   delay(200);
 
-  servoZ1.write(90);
+  servoZ1.write(0);
   delay(500);
 
   moveZ(-PAS_Z); 
   delay(200);
 
-  servoZ1.write(0);
+  servoZ1.write(90);
   delay(500);
 
   moveZ(PAS_Z);
   delay(200);
 
-  servoZ1.write(90);
-  delay(500);
-
-  moveZ(-PAS_Z); 
-  delay(200);
-
   servoZ1.write(0);
   delay(500);
 
-  moveZ(PAS_Z);
+  moveZ(-PAS_Z/2); 
   delay(200);
 
   servoZ1.write(90);
   delay(500);
 
-  moveZ((-PAS_Z)/2);
+  moveZ(PAS_Z/2);
+  delay(200);
+  
+  servoZ1.write(0);
+  delay(500);
+  
+  moveZ(-PAS_Z/2);
+  moveZ(-40);
+  moveZ(40);
 
   Serial.println("Voiture prise");
   delay(2000);
@@ -362,42 +364,44 @@ void takeCar() {
 void dropCar() {
   Serial.println("Depot voiture");
 
-  servoZ1.write(0);
+  servoZ1.write(90);
   delay(500);
 
-  moveZ(-(PAS_Z/2));
+  moveZ(-PAS_Z/2);
   delay(200);
 
-  servoZ1.write(90);
+  servoZ1.write(0);
   delay(500);
 
   moveZ(PAS_Z);
   delay(200);
 
-  servoZ1.write(0);
+  servoZ1.write(90);
   delay(500);
 
   moveZ(-PAS_Z); 
   delay(200);
 
-  servoZ1.write(90);
-  delay(500);
-
-  moveZ(PAS_Z-2000);
-  delay(200);
-
   servoZ1.write(0);
   delay(500);
 
-  moveZ(-PAS_Z+2000);
-  servoZ1.write(90);
-
-  moveZ((PAS_Z/2)+1000);
-  delay(500);
-  servoZ1.write(0);
+  moveZ(PAS_Z/2);
+  moveZ(40);
   delay(200);
+  
+  servoZ1.write(90);
+  delay(500);
+  
+  moveZ(-PAS_Z/2);
+  moveZ(-40);
+  servoZ1.write(0);
 
-  moveZ(-1000);
+  moveZ(PAS_Z/2);
+  moveZ(40);
+  delay(500);
+  servoZ1.write(90);
+  moveZ(-40);
+  delay(200);
   
   Serial.println("Voiture déposée");
   delay(2000);
@@ -556,7 +560,8 @@ void setup() {
   servoZ1.attach(SERVOZ1);
   servoZ2.attach(SERVOZ2);
 
-  servoZ1.write(0);
+  servoZ1.write(90);
+  servoZ2.write(0);
   
   stepperZ.setMaxSpeed(200);      // à ajuster
   stepperZ.setAcceleration(100);  // important pour le couple
