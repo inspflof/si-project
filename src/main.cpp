@@ -13,7 +13,7 @@
 
 const char* ssid = "Flo";
 const char* password = "JambonBeurre";
-const char* apiUrl = "https://api.si-project.devflo.freeddns.org/api/command/todo";
+const char* apiUrl = "https://si-project.flogu.freeddns.org/api/command/todo";
 
 unsigned long lastCheckTime = 0;
 const unsigned long checkInterval = 2000;
@@ -21,7 +21,7 @@ const unsigned long checkInterval = 2000;
 // ================== CONSTANTES ==================
 const int STEPS = 4096;
 
-const int PAS_PAR_CASE_X = 620;
+const int PAS_PAR_CASE_X = 650;
 const int PAS_PAR_CASE_Y = 2650;
 const int PAS_Z = 400; // avance/recul prise voiture
 
@@ -228,8 +228,8 @@ void homeY() {
   delay(100);
 
   // Petit recul pour relâcher le switch
-  stepperY1.move(-75);
-  stepperY2.move(75);
+  stepperY1.move(-175);
+  stepperY2.move(175);
 
   while (stepperY1.distanceToGo() != 0) {
     stepperY1.run();
@@ -353,9 +353,8 @@ void takeCar() {
   servoZ1.write(0);
   delay(500);
   
-  moveZ(-PAS_Z/2);
-  moveZ(-40);
-  moveZ(40);
+  moveZ((-PAS_Z/2)-70);
+  moveZ(70);
 
   Serial.println("Voiture prise");
   delay(2000);
@@ -385,22 +384,20 @@ void dropCar() {
   servoZ1.write(0);
   delay(500);
 
-  moveZ(PAS_Z/2);
-  moveZ(40);
+  moveZ((PAS_Z/2)+70);
   delay(200);
   
   servoZ1.write(90);
   delay(500);
   
-  moveZ(-PAS_Z/2);
-  moveZ(-40);
+  moveZ((-PAS_Z/2)-70);
   servoZ1.write(0);
 
-  moveZ(PAS_Z/2);
-  moveZ(40);
+  moveZ(PAS_Z/2+70);
   delay(500);
+
   servoZ1.write(90);
-  moveZ(-40);
+  moveZ(-70);
   delay(200);
   
   Serial.println("Voiture déposée");
@@ -458,7 +455,7 @@ void defetcheCar(int x, int y) {
 void updateCommandStatus(int commandId, String newStatus) {
   if (WiFi.status() == WL_CONNECTED) {
     HTTPClient http;
-    String updateUrl = "https://api.si-project.devflo.freeddns.org/api/command/" + String(commandId);
+    String updateUrl = "https://si-project.flogu.freeddns.org/api/command/" + String(commandId);
     
     http.begin(updateUrl);
     http.addHeader("Content-Type", "application/x-www-form-urlencoded");
